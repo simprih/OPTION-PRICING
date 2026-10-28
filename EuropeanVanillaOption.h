@@ -7,6 +7,7 @@ class EuropeanVanillaOption : public Option
 {
     private:
     double _strike;
+    friend class BlackScholesPricer; // BlackScholesPricer can access to _strike
 
     public:
     EuropeanVanillaOption(double expiry, double strike);
