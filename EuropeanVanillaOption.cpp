@@ -11,5 +11,7 @@ EuropeanVanillaOption::EuropeanVanillaOption(double expiry, double strike) : Opt
     {
         throw std::invalid_argument("strike must be nonnegative");
     }
-    
 }
+
+double EuropeanVanillaOption::getStrike() const {return _strike;}
+

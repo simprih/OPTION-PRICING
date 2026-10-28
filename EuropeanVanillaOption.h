@@ -1,6 +1,8 @@
 # pragma once
 # include "Option.h"
 
+enum class optionType{call, put};
+
 class EuropeanVanillaOption : public Option
 {
     private:
@@ -8,4 +10,8 @@ class EuropeanVanillaOption : public Option
 
     public:
     EuropeanVanillaOption(double expiry, double strike);
+    virtual optionType GetOptionType() const = 0;
+
+    protected:
+    double getStrike() const;
 };
