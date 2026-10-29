@@ -3,6 +3,7 @@
 #include "CallOption.h"
 #include "BlackScholesPricer.h"
 #include "EuropeanVanillaOption.h"
+#include "BinaryTree.h"
 #include <iostream>
 #include <stdexcept>
 using namespace std;
@@ -21,6 +22,12 @@ class TestOption : public Option
 //     TestVanilla(double expiry, double strike) : EuropeanVanillaOption(expiry, strike) {}
 //     double payoff(double z) const override {return z;}
 // };
+
+
+
+
+
+
 
 
 int main()
@@ -44,15 +51,51 @@ int main()
 
     // delete p;
 
-    PutOption put (1.0,100.0);
-    BlackScholesPricer pricer1 (&put, 100.0, 0.05, 0.2);
-    cout << pricer1() << endl;
-    cout << pricer1.delta() << endl;
+    // PutOption put (1.0,100.0);
+    // BlackScholesPricer pricer1 (&put, 100.0, 0.05, 0.2);
+    // cout << pricer1() << endl;
+    // cout << pricer1.delta() << endl;
 
-    CallOption call (1.0,100.0);
-    BlackScholesPricer pricer2 (&call, 100.0, 0.05, 0.2);
-    cout << pricer2() << endl;
-    cout << pricer2.delta() << endl;
+    // CallOption call (1.0,100.0);
+    // BlackScholesPricer pricer2 (&call, 100.0, 0.05, 0.2);
+    // cout << pricer2() << endl;
+    // cout << pricer2.delta() << endl;
+
+    // Test BinaryTree : même motif que la figure 2 du sujet
+    for (int N : {3, 5})
+    {
+        BinaryTree<double> tree;
+        tree.setDepth(N);
+        for (int n = 0; n <= N; n++)
+        {
+            for (int i = 0; i <= n; i++)
+            {
+                if (i % 2 == 0) {tree.setNode(n, i, 20 * (n + i));}
+                else {tree.setNode(n, i, 0);}
+            }
+        }
+        tree.display();
+    }
+
+    // Test en bool (servira pour les options américaines)
+    BinaryTree<bool> exercise;
+    exercise.setDepth(2);
+    exercise.setNode(2, 1, true);
+    exercise.display();
+
+    // Test d'un indice invalide
+    try
+    {
+        BinaryTree<double> t;
+        t.setDepth(2);
+        t.getNode(3, 0);
+    }
+    catch (const std::out_of_range& e)
+    {
+        std::cout << e.what() << std::endl;
+    }
+
+    
 
     return 0;
 

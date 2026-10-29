@@ -9,8 +9,10 @@ class Option
     Option(double expiry);
     virtual ~Option() = default; // virtual destructor (mandatory since Option has a virtual method)
 
+    double getExpiry() const; 
+
     virtual double payoff(double z) const = 0; // z is the underlying price
 
-    double getExpiry() const; 
+    
 
 };

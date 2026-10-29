@@ -11,9 +11,9 @@ static double N(double x)
 BlackScholesPricer::BlackScholesPricer(EuropeanVanillaOption* option, double asset_price, double interest_rate, double volatility) : _option(option), _asset_price(asset_price), _interest_rate(interest_rate), _volatility(volatility) 
 {
     // Invalid entries
-    if(option == nullptr) {throw std::invalid_argument("option can not be a nullptr");}
-    if(asset_price < 0) {throw std::invalid_argument("asset_price must be nonnegative");}
-    if(volatility < 0) {throw std::invalid_argument("volatility must be nonnegative");}
+    if(option == nullptr) {throw std::invalid_argument("BlackScholesPricer: option can not be a nullptr");}
+    if(asset_price < 0) {throw std::invalid_argument("BlackScholesPricer: asset_price must be nonnegative");}
+    if(volatility < 0) {throw std::invalid_argument("BlackScholesPricer: volatility must be nonnegative");}
 
 } 
 
