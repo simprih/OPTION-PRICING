@@ -1,18 +1,20 @@
-# pragma once // avoid class redefination errors
-
+#pragma once
 class Option
 {
-    private:
-    double _expiry;
+private:
+	double _expiry;
 
-    public:
-    Option(double expiry);
-    virtual ~Option() = default; // virtual destructor (mandatory since Option has a virtual method)
+public:
+	Option(double expiry)
+	{
+		this-> _expiry = expiry;
+	}
+	double getExpiry() const
+	{
+		return _expiry;
+	}
+	virtual double payoff(double cours) = 0;
 
-    double getExpiry() const; 
-
-    virtual double payoff(double z) const = 0; // z is the underlying price
-
-    
-
+	virtual ~Option() = default;
 };
+

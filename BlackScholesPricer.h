@@ -3,13 +3,21 @@
 
 class BlackScholesPricer
 {
-    private:
-    EuropeanVanillaOption* _option;
-    double _asset_price, _interest_rate, _volatility;
+private:
+	EuropeanVanillaOption* option;
+	double asset_price;
+	double interest_rate;
+	double volatility;
 
-    public:
-    BlackScholesPricer (EuropeanVanillaOption* option, double asset_price, double interest_rate, double volatility);
-
-    double operator()() const ;
-    double delta() const;
+public : 
+	BlackScholesPricer(EuropeanVanillaOption* option, double asset_price, double interest_rate, double volatility)
+	{
+		this->option = option;
+		this->asset_price = asset_price;
+		this->interest_rate = interest_rate;
+		this->volatility = volatility;
+	}
+	double operator()() const;
+	double delta() const;
 };
+
