@@ -1,5 +1,7 @@
 # pragma once // avoid class redefination errors
 
+# include <vector>
+
 class Option
 {
     private:
@@ -12,6 +14,9 @@ class Option
     double getExpiry() const; 
 
     virtual double payoff(double z) const = 0; // z is the underlying price
+
+    virtual double payoffPath(std::vector<double> v) const; // payoff of a path (by default: payoff of the last price)
+    virtual bool isAsianOption() const; // false by default
 
     
 
