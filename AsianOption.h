@@ -26,7 +26,7 @@ class AsianOption : public Option
     std::vector<double> getTimeSteps() const {return _timeSteps;}
 
     // Payoff of the average price
-    double payoffPath(const std::vector<double>& v) const override
+    double payoffPath(const std::vector<double>& v) const override final
     {
         if(v.empty()) {throw std::invalid_argument("AsianOption: the path is empty");}
         double sum = 0;

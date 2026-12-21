@@ -77,6 +77,7 @@ class BlackScholesMCPricer
     std::vector<double> confidenceInterval() const
     {
         if(_nbPaths < 2) {throw std::runtime_error("BlackScholesMCPricer: at least 2 paths are needed");}
+        if(_nbPaths < 100) {return {-INFINITY, INFINITY};} // too few paths: infinite interval
 
         const double mean = _sumPayoffs / _nbPaths;
         double variance = (_sumSquares - _nbPaths * mean * mean) / (_nbPaths - 1);

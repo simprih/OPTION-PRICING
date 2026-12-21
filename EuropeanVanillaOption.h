@@ -1,8 +1,6 @@
 #pragma once
 #include "Option.h"
 
-enum class optionType{call, put};
-
 class EuropeanVanillaOption : public Option
 {
     private:
@@ -10,9 +8,12 @@ class EuropeanVanillaOption : public Option
     friend class BlackScholesPricer; // BlackScholesPricer can access to _strike
 
     public:
+    enum class optionType{call, put};
     EuropeanVanillaOption(double expiry, double strike);
     virtual optionType GetOptionType() const = 0;
 
     protected:
     double getStrike() const;
 };
+
+using optionType = EuropeanVanillaOption::optionType; // both spellings work
