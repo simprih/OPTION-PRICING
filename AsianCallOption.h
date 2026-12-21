@@ -5,24 +5,21 @@
 
 class AsianCallOption : public AsianOption
 {
-private:
-	double _strike;
-public:
-	AsianCallOption(std::vector<double> timeSteps, double strike) : AsianOption(timeSteps)
-	{
-		if (strike < 0)
-		{
-			throw std::invalid_argument("Le strike doit etre positif ou nul");
-		}
-		this->_strike = strike;
-	}
+    private:
+    double _strike;
 
-	double payoff(double cours) const override
-	{
-		if (cours >= _strike)
-		{
-			return cours - _strike;
-		}
-		return 0;
-	}
+    public:
+    AsianCallOption(std::vector<double> timeSteps, double strike) : AsianOption(timeSteps), _strike(strike)
+    {
+        if(strike < 0) {throw std::invalid_argument("AsianCallOption: strike must be nonnegative");}
+    }
+
+    double payoff(double z) const override
+    {
+        if(z >= _strike)
+        {
+            return z - _strike;
+        }
+        return 0;
+    }
 };

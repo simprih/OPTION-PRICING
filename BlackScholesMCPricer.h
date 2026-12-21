@@ -9,99 +9,79 @@
 
 class BlackScholesMCPricer
 {
-private:
-	Option* option;
-	double asset_price;
-	double interest_rate;
-	double volatility;
-	int nbPaths;//nombre de chemins deja generes
-	double sommePayoffs;//somme des payoffs actualises
-	double sommeCarres;//somme des carres des payoffs actualises
+    private:
+    Option* _option;
+    double _asset_price, _interest_rate, _volatility;
+    int _nbPaths = 0; // number of paths already generated
+    double _sumPayoffs = 0; // sum of the discounted payoffs
+    double _sumSquares = 0; // sum of the squares of the discounted payoffs
 
-public:
-	BlackScholesMCPricer(Option* option, double initial_price, double interest_rate, double volatility)
-	{
-		if (option == nullptr)
-		{
-			throw std::invalid_argument("Le pointeur vers l'option est nul");
-		}
-		if (initial_price <= 0 || volatility < 0)
-		{
-			throw std::invalid_argument("S0 doit etre > 0 et la volatilite >= 0");
-		}
-		this->option = option;
-		this->asset_price = initial_price;
-		this->interest_rate = interest_rate;
-		this->volatility = volatility;
-		nbPaths = 0;
-		sommePayoffs = 0;
-		sommeCarres = 0;
-	}
-	int getNbPaths() const
-	{
-		return nbPaths;
-	}
+    public:
+    BlackScholesMCPricer(Option* option, double initial_price, double interest_rate, double volatility) : _option(option), _asset_price(initial_price), _interest_rate(interest_rate), _volatility(volatility)
+    {
+        // Invalid entries
+        if(option == nullptr) {throw std::invalid_argument("BlackScholesMCPricer: option can not be a nullptr");}
+        if(option->isAmericanOption()) {throw std::invalid_argument("BlackScholesMCPricer: American options are not supported");}
+        if(initial_price <= 0) {throw std::invalid_argument("BlackScholesMCPricer: initial_price must be positive");}
+        if(volatility < 0) {throw std::invalid_argument("BlackScholesMCPricer: volatility must be nonnegative");}
+    }
 
-	void generate(int nb_paths)
-	{
-		if (nb_paths <= 0)
-		{
-			throw std::invalid_argument("Le nombre de chemins doit etre strictement positif");
-		}
-		std::vector<double> dates;
-		if (option->isAsianOption())
-		{
-			AsianOption* asiatique = dynamic_cast<AsianOption*>(option);
-			dates = asiatique->getTimeSteps();
-		}
-		else
-		{
-			dates.push_back(option->getExpiry());
-		}
-		const double actualisation = std::exp(-interest_rate * option->getExpiry());
-		for (int p = 0; p < nb_paths; p++)
-		{
-			std::vector<double> chemin;  
-			double S = asset_price;
-			double tPrecedent = 0.0;
+    int getNbPaths() const {return _nbPaths;}
 
-			for (std::size_t k = 0; k < dates.size(); k++)
-			{
-				const double dt = dates[k] - tPrecedent;
-				const double Z = MT::rand_norm();
-				S = S * std::exp((interest_rate - 0.5 * volatility * volatility) * dt + volatility * std::sqrt(dt) * Z);
-				chemin.push_back(S);
-				tPrecedent = dates[k];
-			}
+    void generate(int nb_paths)
+    {
+        if(nb_paths <= 0) {throw std::invalid_argument("BlackScholesMCPricer: nb_paths must be positive");}
 
-			const double payoff = actualisation * option->payoffPath(chemin);
-			sommePayoffs += payoff;
-			sommeCarres += payoff * payoff;
-		}
-		nbPaths += nb_paths;
-	}
-	double operator()() const
-	{
-		if (nbPaths == 0)
-		{
-			throw std::runtime_error("Estimation indefinie : aucun chemin genere");
-		}
-		return sommePayoffs / nbPaths;
-	}
+        // Dates of the path (only the expiry for a European option)
+        std::vector<double> dates;
+        if(_option->isAsianOption())
+        {
+            AsianOption* asian = dynamic_cast<AsianOption*>(_option);
+            dates = asian->getTimeSteps();
+        }
+        else
+        {
+            dates.push_back(_option->getExpiry());
+        }
 
-	std::vector<double> confidenceInterval() const //par l'enoncé l'interval de confiance 95%
-	{
-		if (nbPaths < 2)
-		{
-			throw std::runtime_error("Il faut au moins 2 chemins pour un intervalle de confiance");
-		}
-		const double moyenne = sommePayoffs / nbPaths;
-		double variance = (sommeCarres - nbPaths * moyenne * moyenne) / (nbPaths - 1);
-		if (variance < 0)
-		{
-			variance = 0;  
-		}
-		const double demiLargeur = 1.96 * std::sqrt(variance / nbPaths); //1.96 c'est le quantile N(0,1) a 95%
-		return { moyenne - demiLargeur, moyenne + demiLargeur };
-	}
+        const double discount = std::exp(-_interest_rate * _option->getExpiry());
+        for (int p = 0; p < nb_paths; p++)
+        {
+            std::vector<double> path;
+            double S = _asset_price;
+            double previousDate = 0.0;
+
+            for (std::size_t k = 0; k < dates.size(); k++)
+            {
+                const double dt = dates[k] - previousDate;
+                const double Z = MT::rand_norm();
+                S = S * std::exp((_interest_rate - 0.5 * _volatility * _volatility) * dt + _volatility * std::sqrt(dt) * Z);
+                path.push_back(S);
+                previousDate = dates[k];
+            }
+
+            const double payoff = discount * _option->payoffPath(path);
+            _sumPayoffs += payoff;
+            _sumSquares += payoff * payoff;
+        }
+        _nbPaths += nb_paths;
+    }
+
+    double operator()() const
+    {
+        if(_nbPaths == 0) {throw std::runtime_error("BlackScholesMCPricer: no path generated yet");}
+        return _sumPayoffs / _nbPaths;
+    }
+
+    // 95% confidence interval
+    std::vector<double> confidenceInterval() const
+    {
+        if(_nbPaths < 2) {throw std::runtime_error("BlackScholesMCPricer: at least 2 paths are needed");}
+
+        const double mean = _sumPayoffs / _nbPaths;
+        double variance = (_sumSquares - _nbPaths * mean * mean) / (_nbPaths - 1);
+        if(variance < 0) {variance = 0;} // rounding errors
+        const double halfWidth = 1.96 * std::sqrt(variance / _nbPaths); // 1.96 is the 97.5% quantile of N(0,1)
+        return {mean - halfWidth, mean + halfWidth};
+    }
 };

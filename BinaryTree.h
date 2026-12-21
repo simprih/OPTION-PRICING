@@ -61,7 +61,7 @@ class BinaryTree
 
         std::cout << "\n";
 
-        // Largeur d'une case : calculée à partir de la valeur la plus longue
+        // Width of a cell: computed from the longest value
         int maxLen = 0;
         for (int n = 0; n <= _depth; n++)
         {

@@ -1,65 +1,45 @@
 #pragma once
-
 #include "Option.h"
 #include "BinaryTree.h"
-#include <cmath>
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 
 class CRRPricer
 {
-private:
-    Option* option;
-    int depth;
-    double asset_price;
-    double up;
-    double down;
-    double interest_rate;
-    BinaryTree<double> _H; 
-    BinaryTree<bool> _exercise;
-    bool _computed = false;
+    private:
+    Option* _option;
+    int _depth;
+    double _asset_price, _up, _down, _interest_rate;
     double _q; // risk-neutral probability
+    BinaryTree<double> _H; // option prices
+    BinaryTree<bool> _exercise; // true if the American option should be exercised
+    bool _computed = false;
 
+    // Asset price at step n after i up moves
     double S(int n, int i) const
     {
-        return asset_price * std::pow(1.0 + up, i) * std::pow(1.0 + down, n - i);
+        return _asset_price * std::pow(1.0 + _up, i) * std::pow(1.0 + _down, n - i);
     }
 
-public:
-    CRRPricer(Option* option, int depth, double asset_price, double up,
-        double down, double interest_rate)
-        {
-        if (option == nullptr)
-        {
-            throw std::invalid_argument("Le pointeur vers l'option est nul");
-        }
-        if (option->isAsianOption())
-        {
-            throw std::invalid_argument("CRRPricer: Asian options are not supported");
-        }
-        if (!std::isfinite(asset_price) || asset_price <= 0.0)
-        {
-            throw std::invalid_argument("S0 doit etre fini et strictement positif");
-        }
-        if (!std::isfinite(up) || !std::isfinite(down) || !std::isfinite(interest_rate)
-            || !(down > -1.0 && down < interest_rate && interest_rate < up))
-        {
-            throw std::invalid_argument(" -1 < D < R < U");
-        }
+    public:
+    CRRPricer(Option* option, int depth, double asset_price, double up, double down, double interest_rate) : _option(option), _depth(depth), _asset_price(asset_price), _up(up), _down(down), _interest_rate(interest_rate)
+    {
+        // Invalid entries
+        if(option == nullptr) {throw std::invalid_argument("CRRPricer: option can not be a nullptr");}
+        if(option->isAsianOption()) {throw std::invalid_argument("CRRPricer: Asian options are not supported");}
+        if(!std::isfinite(asset_price) || asset_price <= 0) {throw std::invalid_argument("CRRPricer: asset_price must be positive");}
+        if(!std::isfinite(up) || !std::isfinite(down) || !std::isfinite(interest_rate)) {throw std::invalid_argument("CRRPricer: up, down and interest_rate must be finite");}
+        if(down <= -1) {throw std::invalid_argument("CRRPricer: down must be greater than -1");}
+        if(down >= interest_rate || interest_rate >= up) {throw std::invalid_argument("CRRPricer: arbitrage, we must have D < R < U");}
 
-        this->option = option;
-        this->depth = depth;
-        this->asset_price = asset_price;
-        this->up = up;
-        this->down = down;
-        this->interest_rate = interest_rate;
+        _q = (interest_rate - down) / (up - down);
         _H.setDepth(depth);
         _exercise.setDepth(depth);
-        _q = (interest_rate - down) / (up - down);
     }
 
     // Black-Scholes approximation
-    CRRPricer(Option* option, int depth, double asset_price, double r, double volatility)
+    CRRPricer(Option* option, int depth, double asset_price, double r, double volatility) : _option(option), _depth(depth), _asset_price(asset_price)
     {
         if(option == nullptr) {throw std::invalid_argument("CRRPricer: option can not be a nullptr");}
         if(option->isAsianOption()) {throw std::invalid_argument("CRRPricer: Asian options are not supported");}
@@ -69,12 +49,9 @@ public:
         double h = 0;
         if(depth > 0) {h = option->getExpiry() / depth;}
 
-        this->option = option;
-        this->depth = depth;
-        this->asset_price = asset_price;
-        up = std::exp((r + volatility*volatility / 2.0) * h + volatility * std::sqrt(h)) - 1;
-        down = std::exp((r + volatility*volatility / 2.0) * h - volatility * std::sqrt(h)) - 1;
-        interest_rate = std::exp(r * h) - 1;
+        _up = std::exp((r + volatility*volatility / 2.0) * h + volatility * std::sqrt(h)) - 1;
+        _down = std::exp((r + volatility*volatility / 2.0) * h - volatility * std::sqrt(h)) - 1;
+        _interest_rate = std::exp(r * h) - 1;
 
         if(volatility * std::sqrt(h) == 0)
         {
@@ -82,8 +59,8 @@ public:
         }
         else
         {
-            if(down >= interest_rate || interest_rate >= up) {throw std::invalid_argument("CRRPricer: arbitrage, we must have D < R < U");}
-            _q = (interest_rate - down) / (up - down);
+            if(_down >= _interest_rate || _interest_rate >= _up) {throw std::invalid_argument("CRRPricer: arbitrage, we must have D < R < U");}
+            _q = (_interest_rate - _down) / (_up - _down);
         }
         _H.setDepth(depth);
         _exercise.setDepth(depth);
@@ -92,25 +69,25 @@ public:
     void compute()
     {
         // At the expiry date N
-        for (int i = 0; i <= depth; i++)
+        for (int i = 0; i <= _depth; i++)
         {
-            _H.setNode(depth, i, option->payoff(S(depth, i)));
-            if(option->isAmericanOption()) {_exercise.setNode(depth, i, true);}
+            _H.setNode(_depth, i, _option->payoff(S(_depth, i)));
+            if(_option->isAmericanOption()) {_exercise.setNode(_depth, i, true);}
         }
 
         // Before the expiry date (backward)
-        for (int n = depth - 1; n >= 0; n--)
+        for (int n = _depth - 1; n >= 0; n--)
         {
             for (int i = 0; i <= n; i++)
             {
-                double prix = (_q * _H.getNode(n + 1, i + 1) + (1 - _q) * _H.getNode(n + 1, i)) / (1 + interest_rate);
-                if(option->isAmericanOption())
+                double price = (_q * _H.getNode(n + 1, i + 1) + (1 - _q) * _H.getNode(n + 1, i)) / (1 + _interest_rate);
+                if(_option->isAmericanOption())
                 {
-                    double intrinsic = option->payoff(S(n, i));
-                    if(intrinsic >= prix) {_exercise.setNode(n, i, true);}
-                    prix = std::max(prix, intrinsic);
+                    double intrinsic = _option->payoff(S(n, i));
+                    if(intrinsic >= price) {_exercise.setNode(n, i, true);}
+                    price = std::max(price, intrinsic);
                 }
-                _H.setNode(n, i, prix);
+                _H.setNode(n, i, price);
             }
         }
         _computed = true;
@@ -118,10 +95,7 @@ public:
 
     double get(int n, int i)
     {
-        if (!_computed)
-        {
-            compute();
-        }
+        if(!_computed) {compute();}
         return _H.getNode(n, i);
     }
 
@@ -133,18 +107,18 @@ public:
 
     double operator()(bool closed_form = false)
     {
-        if(!closed_form) {return get(0, 0);}
-        if(option->isAmericanOption()) {throw std::invalid_argument("CRRPricer: no closed form for American options");}
+        // No closed form for American options: the tree is always used
+        if(!closed_form || _option->isAmericanOption()) {return get(0, 0);}
 
         // With logs, because N! is too big when N is large
-        double somme = 0;
+        double sum = 0;
         double logCoeff = 0; // log of N! / (i!(N-i)!)
-        for (int i = 0; i <= depth; i++)
+        for (int i = 0; i <= _depth; i++)
         {
-            double proba = std::exp(logCoeff + i * std::log(_q) + (depth - i) * std::log(1 - _q));
-            somme += proba * option->payoff(S(depth, i));
-            logCoeff += std::log(depth - i) - std::log(i + 1); // next coefficient
+            double proba = std::exp(logCoeff + i * std::log(_q) + (_depth - i) * std::log(1 - _q));
+            sum += proba * _option->payoff(S(_depth, i));
+            logCoeff += std::log(_depth - i) - std::log(i + 1); // next coefficient
         }
-        return somme / std::pow(1 + interest_rate, depth);
+        return sum / std::pow(1 + _interest_rate, _depth);
     }
 };
