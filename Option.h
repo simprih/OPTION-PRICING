@@ -1,6 +1,6 @@
-# pragma once // avoid class redefination errors
+#pragma once // avoid class redefination errors
 
-# include <vector>
+#include <vector>
 
 class Option
 {
@@ -17,6 +17,7 @@ class Option
 
     virtual double payoffPath(std::vector<double> v) const; // payoff of a path (by default: payoff of the last price)
     virtual bool isAsianOption() const; // false by default
+    virtual bool isAmericanOption() const; // false by default
 
     
 

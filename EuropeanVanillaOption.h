@@ -1,5 +1,5 @@
-# pragma once
-# include "Option.h"
+#pragma once
+#include "Option.h"
 
 enum class optionType{call, put};
 
