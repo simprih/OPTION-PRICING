@@ -45,9 +45,9 @@ class BlackScholesMCPricer
         }
 
         const double discount = std::exp(-_interest_rate * _option->getExpiry());
+        std::vector<double> path(dates.size());
         for (int p = 0; p < nb_paths; p++)
         {
-            std::vector<double> path;
             double S = _asset_price;
             double previousDate = 0.0;
 
@@ -56,7 +56,7 @@ class BlackScholesMCPricer
                 const double dt = dates[k] - previousDate;
                 const double Z = MT::rand_norm();
                 S = S * std::exp((_interest_rate - 0.5 * _volatility * _volatility) * dt + _volatility * std::sqrt(dt) * Z);
-                path.push_back(S);
+                path[k] = S;
                 previousDate = dates[k];
             }
 

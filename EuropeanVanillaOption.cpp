@@ -5,11 +5,11 @@ EuropeanVanillaOption::EuropeanVanillaOption(double expiry, double strike) : Opt
 {
     if(expiry < 0)
     {
-        throw std::invalid_argument("expiry must be nonnegative");
+        throw std::invalid_argument("EuropeanVanillaOption: expiry must be nonnegative");
     }
     if(strike < 0)
     {
-        throw std::invalid_argument("strike must be nonnegative");
+        throw std::invalid_argument("EuropeanVanillaOption: strike must be nonnegative");
     }
 }
 

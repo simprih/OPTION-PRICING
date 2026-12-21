@@ -24,7 +24,7 @@ class MT
 
     static double rand_norm()
     {
-        std::normal_distribution<double> distribution(0.0, 1.0);
+        static std::normal_distribution<double> distribution(0.0, 1.0);
         return distribution(getInstance()._gen);
     }
 };

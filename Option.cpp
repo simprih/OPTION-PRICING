@@ -5,7 +5,7 @@ Option::Option(double expiry) : _expiry(expiry) {}
 
 double Option::getExpiry() const {return _expiry;}
 
-double Option::payoffPath(std::vector<double> v) const
+double Option::payoffPath(const std::vector<double>& v) const
 {
     if(v.empty()) 
     {

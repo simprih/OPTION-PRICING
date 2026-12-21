@@ -73,7 +73,7 @@ class BinaryTree
             }
         }
         int w = std::max(6, maxLen + 2); // space length for each node value, at least 6 + 2 spaces
-        if (w % 2 != 0) {w++;} // w must be pair so that w/2 shows out well
+        if (w % 2 != 0) {w++;} // w must be even so that w/2 shows out well
 
         // Second version, triangle display
         for (int n = 0; n <= _depth; n++)

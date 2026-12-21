@@ -15,11 +15,39 @@ class CRRPricer
     BinaryTree<double> _H; // option prices
     BinaryTree<bool> _exercise; // true if the American option should be exercised
     bool _computed = false;
+    bool _recursive = false; // true to use the recursive version of compute() (same results, but slower)
+    BinaryTree<bool> _done; // only for the recursive version: true if the node is already computed
 
     // Asset price at step n after i up moves
     double S(int n, int i) const
     {
         return _asset_price * std::pow(1.0 + _up, i) * std::pow(1.0 + _down, n - i);
+    }
+
+    // Recursive version of the CRR procedure (no loop): H(n,i) needs H(n+1,i+1) and H(n+1,i)
+    void computeNode(int n, int i)
+    {
+        if(_done.getNode(n, i)) {return;} // each node is computed only once
+
+        if(n == _depth) // at the expiry date N
+        {
+            _H.setNode(n, i, _option->payoff(S(n, i)));
+            if(_option->isAmericanOption()) {_exercise.setNode(n, i, true);}
+        }
+        else // before the expiry date
+        {
+            computeNode(n + 1, i + 1);
+            computeNode(n + 1, i);
+            double price = (_q * _H.getNode(n + 1, i + 1) + (1 - _q) * _H.getNode(n + 1, i)) / (1 + _interest_rate);
+            if(_option->isAmericanOption())
+            {
+                double intrinsic = _option->payoff(S(n, i));
+                if(intrinsic >= price) {_exercise.setNode(n, i, true);}
+                price = std::max(price, intrinsic);
+            }
+            _H.setNode(n, i, price);
+        }
+        _done.setNode(n, i, true);
     }
 
     public:
@@ -68,6 +96,14 @@ class CRRPricer
 
     void compute()
     {
+        if(_recursive)
+        {
+            _done.setDepth(_depth);
+            computeNode(0, 0);
+            _computed = true;
+            return;
+        }
+
         // At the expiry date N
         for (int i = 0; i <= _depth; i++)
         {
