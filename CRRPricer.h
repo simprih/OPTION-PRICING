@@ -24,7 +24,10 @@ class CRRPricer
         return _asset_price * std::pow(1.0 + _up, i) * std::pow(1.0 + _down, n - i);
     }
 
-    // Recursive version of the CRR procedure (no loop): H(n,i) needs H(n+1,i+1) and H(n+1,i)
+    // Bonus: recursive version of the CRR procedure (no loop)
+    // The loops are faster, so they are used by default, but we found this version interesting to write:
+    // it follows the formula directly, since H(n,i) needs H(n+1,i+1) and H(n+1,i)
+    // Without _done, the same nodes would be computed again and again (about 2^N calls)
     void computeNode(int n, int i)
     {
         if(_done.getNode(n, i)) {return;} // each node is computed only once
@@ -42,7 +45,7 @@ class CRRPricer
             if(_option->isAmericanOption())
             {
                 double intrinsic = _option->payoff(S(n, i));
-                if(intrinsic >= price) {_exercise.setNode(n, i, true);}
+                _exercise.setNode(n, i, intrinsic >= price);
                 price = std::max(price, intrinsic);
             }
             _H.setNode(n, i, price);
@@ -73,9 +76,9 @@ class CRRPricer
         if(option->isAsianOption()) {throw std::invalid_argument("CRRPricer: Asian options are not supported");}
         if(asset_price <= 0) {throw std::invalid_argument("CRRPricer: asset_price must be positive");}
         if(volatility < 0) {throw std::invalid_argument("CRRPricer: volatility must be nonnegative");}
+        if(depth <= 0) {throw std::invalid_argument("CRRPricer: depth must be positive");}
 
-        double h = 0;
-        if(depth > 0) {h = option->getExpiry() / depth;}
+        const double h = option->getExpiry() / depth;
 
         _up = std::exp((r + volatility*volatility / 2.0) * h + volatility * std::sqrt(h)) - 1;
         _down = std::exp((r + volatility*volatility / 2.0) * h - volatility * std::sqrt(h)) - 1;
@@ -120,7 +123,7 @@ class CRRPricer
                 if(_option->isAmericanOption())
                 {
                     double intrinsic = _option->payoff(S(n, i));
-                    if(intrinsic >= price) {_exercise.setNode(n, i, true);}
+                    _exercise.setNode(n, i, intrinsic >= price);
                     price = std::max(price, intrinsic);
                 }
                 _H.setNode(n, i, price);
@@ -153,7 +156,7 @@ class CRRPricer
         {
             double proba = std::exp(logCoeff + i * std::log(_q) + (_depth - i) * std::log(1 - _q));
             sum += proba * _option->payoff(S(_depth, i));
-            logCoeff += std::log(_depth - i) - std::log(i + 1); // next coefficient
+            if(i < _depth) {logCoeff += std::log(_depth - i) - std::log(i + 1);} // next coefficient
         }
         return sum / std::pow(1 + _interest_rate, _depth);
     }
